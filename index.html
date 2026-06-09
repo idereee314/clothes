@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOLDWEAR — Монгол Хувцасны Дэлгүүр</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style id="shared-css"></style>
+<style>
+/* HERO */
+.hero{min-height:92vh;display:flex;align-items:center;padding:0 40px;position:relative;overflow:hidden;}
+.hero::before{content:'BOLDWEAR';position:absolute;right:-60px;top:50%;transform:translateY(-50%);
+  font-family:var(--fd);font-size:clamp(180px,22vw,340px);color:rgba(255,255,255,.022);
+  letter-spacing:-8px;pointer-events:none;line-height:1;}
+.hero-content{max-width:620px;position:relative;z-index:1;}
+.hero-tag{display:inline-block;background:var(--red);color:#fff;font-size:10px;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;padding:4px 12px;margin-bottom:20px;}
+.hero-title{font-family:var(--fd);font-size:clamp(52px,8vw,108px);line-height:.9;letter-spacing:2px;margin-bottom:20px;}
+.hero-title span{color:var(--red);}
+.hero-desc{font-size:15px;color:var(--m2);line-height:1.7;margin-bottom:36px;max-width:400px;}
+.hero-btns{display:flex;gap:14px;flex-wrap:wrap;}
+.hero-stats{display:flex;gap:40px;margin-top:56px;border-top:1px solid var(--b1);padding-top:28px;flex-wrap:wrap;}
+.stat-n{font-family:var(--fd);font-size:38px;line-height:1;}
+.stat-l{font-size:11px;color:var(--m);letter-spacing:1px;text-transform:uppercase;margin-top:3px;}
+/* CATEGORY STRIP */
+.cat-strip{display:flex;gap:2px;padding:0 40px;background:var(--s1);border-top:1px solid var(--b1);border-bottom:1px solid var(--b1);overflow-x:auto;}
+.cat-strip::-webkit-scrollbar{display:none;}
+.cat-pill{flex-shrink:0;padding:14px 20px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--m);background:none;border:none;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;}
+.cat-pill:hover{color:var(--t);}
+.cat-pill.active{color:var(--t);border-bottom-color:var(--red);}
+/* PRODUCT GRID */
+.prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;}
+/* BANNER */
+.banner{background:linear-gradient(135deg,#1a0a0e 0%,#0a0a0a 100%);border-top:1px solid var(--b1);border-bottom:1px solid var(--b1);padding:64px 40px;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;}
+.banner-title{font-family:var(--fd);font-size:clamp(36px,4vw,56px);letter-spacing:2px;margin-bottom:12px;}
+.banner-title span{color:var(--red);}
+.banner-desc{font-size:14px;color:var(--m2);line-height:1.7;margin-bottom:28px;}
+.banner-img{font-size:120px;text-align:center;}
+/* FOOTER */
+footer{background:var(--s1);border-top:1px solid var(--b1);padding:48px 40px 28px;}
+.foot-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px;margin-bottom:40px;}
+.foot-logo{font-family:var(--fd);font-size:28px;letter-spacing:3px;margin-bottom:12px;}
+.foot-logo span{color:var(--red);}
+.foot-desc{font-size:13px;color:var(--m);line-height:1.7;}
+.foot-title{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--m2);margin-bottom:14px;}
+.foot-links{display:flex;flex-direction:column;gap:8px;}
+.foot-links a{font-size:13px;color:var(--m);transition:color .2s;}
+.foot-links a:hover{color:var(--t);}
+.foot-bottom{border-top:1px solid var(--b1);padding-top:20px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--m);}
+@media(max-width:900px){.foot-grid{grid-template-columns:1fr 1fr;}.banner{grid-template-columns:1fr;}.banner-img{display:none;}}
+@media(max-width:640px){.hero{padding:60px 20px;min-height:80vh;}.cat-strip{padding:0 16px;}.sec{padding:48px 16px;}.hero-stats{gap:20px;}.foot-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<script>document.getElementById('shared-css').textContent = SHARED_CSS;</script>
+
+<!-- NAV -->
+<nav class="bw-nav">
+  <div class="bw-nav-logo" onclick="goTo('index.html')">BOLD<span>WEAR</span></div>
+  <div class="bw-nav-links">
+    <a class="active">Нүүр</a>
+    <a onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">Дэлгүүр</a>
+    <a onclick="goTo('builder.html')">3D Builder</a>
+  </div>
+  <div class="bw-nav-actions">
+    <button class="bw-nav-icon" onclick="handleProfileClick()" title="Профайл">👤</button>
+    <button class="bw-nav-cart" onclick="openCart()">
+      🛒 Сагс <span class="cart-badge" style="display:none"></span>
+    </button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-content">
+    <span class="hero-tag">🔥 Монгол дизайн · Чанартай хувцас</span>
+    <h1 class="hero-title">ӨӨРИЙН<br><span>СТИЛИЙГ</span><br>ТОДОРХОЙЛ</h1>
+    <p class="hero-desc">T-shirt, Gi, Rashguard, болон бүрэн кастом хувцас. 3D Builder-ээр өөрийн дизайн бүтээнэ үү.</p>
+    <div class="hero-btns">
+      <button class="btn btn-red" onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">ДЭЛГҮҮР ҮЗЭХ</button>
+      <button class="btn btn-outline" onclick="goTo('builder.html')">3D BUILDER →</button>
+    </div>
+    <div class="hero-stats">
+      <div><div class="stat-n">500+</div><div class="stat-l">Захиалга</div></div>
+      <div><div class="stat-n">3-5</div><div class="stat-l">Хоногт хийнэ</div></div>
+      <div><div class="stat-n">9</div><div class="stat-l">Хувцасны төрөл</div></div>
+      <div><div class="stat-n">100%</div><div class="stat-l">Баталгаа</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CATEGORY STRIP -->
+<div class="cat-strip" id="catStrip">
+  <button class="cat-pill active" onclick="filterCat('all',this)">Бүгд</button>
+  <button class="cat-pill" onclick="filterCat('tshirt',this)">👕 T-Shirt</button>
+  <button class="cat-pill" onclick="filterCat('polo',this)">👕 Polo</button>
+  <button class="cat-pill" onclick="filterCat('hoodie',this)">🧥 Hoodie</button>
+  <button class="cat-pill" onclick="filterCat('pants',this)">👖 Pants</button>
+  <button class="cat-pill" onclick="filterCat('shorts',this)">🩳 Shorts</button>
+  <button class="cat-pill" onclick="filterCat('cap',this)">🧢 Cap</button>
+  <button class="cat-pill" onclick="filterCat('socks',this)">🧦 Socks</button>
+  <button class="cat-pill" onclick="filterCat('gi',this)">🥋 Gi</button>
+  <button class="cat-pill" onclick="filterCat('rashguard',this)">🩱 Rashguard</button>
+  <button class="cat-pill" onclick="filterCat('belt',this)">🥋 Belt</button>
+  <button class="cat-pill" onclick="filterCat('custom',this)">✏️ Кастом</button>
+</div>
+
+<!-- SHOP -->
+<section class="sec" id="shop">
+  <div class="sec-hd">
+    <div>
+      <div class="sec-sub">бүх бараа</div>
+      <div class="sec-title">ДЭЛГҮҮР</div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <input id="searchInput" placeholder="🔍 Хайх..." oninput="searchProducts(this.value)"
+        style="background:var(--s2);border:1px solid var(--b2);color:var(--t);padding:9px 14px;border-radius:5px;font-size:13px;outline:none;width:200px;">
+      <select id="sortSel" onchange="sortProducts(this.value)" style="background:var(--s2);border:1px solid var(--b2);color:var(--t);padding:9px 12px;border-radius:5px;font-size:13px;outline:none;">
+        <option value="default">Эрэмбэлэх</option>
+        <option value="price-asc">Үнэ: Бага → Их</option>
+        <option value="price-desc">Үнэ: Их → Бага</option>
+        <option value="name">Нэрээр</option>
+      </select>
+    </div>
+  </div>
+  <div class="prod-grid" id="prodGrid">
+    <div class="loading-box"><div class="spinner"></div> Бараа ачаалж байна...</div>
+  </div>
+</section>
+
+<!-- BUILDER BANNER -->
+<div class="banner">
+  <div>
+    <div class="sec-sub">дизайн студио</div>
+    <div class="banner-title">3D <span>BUILDER</span></div>
+    <p class="banner-desc">T-shirt, Gi, Rashguard, Hoodie болон бусад хувцасаа өөрөө дизайнла. Өнгө, текст, лого нэмж, 360° эргүүлж хар.</p>
+    <button class="btn btn-red" onclick="goTo('builder.html')">BUILDER НЭЭх →</button>
+  </div>
+  <div class="banner-img">🥋👕🧥</div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="foot-grid">
+    <div>
+      <div class="foot-logo">BOLD<span>WEAR</span></div>
+      <p class="foot-desc">Монгол дизайн, дэлхийн чанар. T-shirt-ээс Gi хүртэл бүх хувцасыг кастом хийнэ.</p>
+    </div>
+    <div>
+      <div class="foot-title">Дэлгүүр</div>
+      <div class="foot-links">
+        <a onclick="filterCat('tshirt')">T-Shirt</a>
+        <a onclick="filterCat('gi')">BJJ Gi</a>
+        <a onclick="filterCat('rashguard')">Rashguard</a>
+        <a onclick="goTo('builder.html')">3D Builder</a>
+      </div>
+    </div>
+    <div>
+      <div class="foot-title">Мэдээлэл</div>
+      <div class="foot-links">
+        <a onclick="goTo('auth.html')">Нэвтрэх</a>
+        <a onclick="goTo('profile.html')">Захиалга хянах</a>
+        <a>Хүргэлт</a>
+        <a>Буцаалт</a>
+      </div>
+    </div>
+    <div>
+      <div class="foot-title">Холбоо</div>
+      <div class="foot-links">
+        <a>📱 9911-2233</a>
+        <a>✉️ info@boldwear.mn</a>
+        <a>📍 Улаанбаатар</a>
+        <a>FB: BoldWear.mn</a>
+      </div>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <span>© 2025 BOLDWEAR. Бүх эрх хуулиар хамгаалагдсан.</span>
+    <span>🇲🇳 Монголд хийгдсэн</span>
+  </div>
+</footer>
+
+<!-- CART SIDEBAR -->
+<div class="cart-overlay" id="cartOverlay">
+  <div class="cart-backdrop" onclick="closeCart()"></div>
+  <div class="cart-panel">
+    <div class="cart-hd">
+      <div class="cart-hd-title">САГС</div>
+      <button class="cart-close" onclick="closeCart()">✕</button>
+    </div>
+    <div class="cart-body" id="cartBody">
+      <div class="cart-empty"><div style="font-size:48px">🛒</div><div>Сагс хоосон</div></div>
+    </div>
+    <div class="cart-ft" id="cartFt" style="display:none">
+      <div class="cart-total-row">
+        <span class="cart-total-lbl">Нийт дүн</span>
+        <span class="cart-total-amt" id="cartTotalAmt">₮0</span>
+      </div>
+      <button class="btn btn-red" style="width:100%;padding:14px" onclick="goTo('checkout.html')">ЗАХИАЛГА ХИЙХ →</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRODUCT MODAL -->
+<div class="modal-ov" id="prodModal">
+  <div class="modal" style="display:grid;grid-template-columns:1fr 1fr;max-width:860px">
+    <div id="modalImg" style="background:var(--s2);display:flex;align-items:center;justify-content:center;font-size:100px;min-height:400px;border-radius:10px 0 0 10px;"></div>
+    <div style="padding:36px">
+      <div id="modalCat" style="font-size:10px;color:var(--m);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px"></div>
+      <div id="modalName" style="font-family:var(--fd);font-size:34px;letter-spacing:2px;margin-bottom:6px"></div>
+      <div id="modalPrice" style="font-family:var(--fd);font-size:30px;color:var(--red);margin-bottom:16px"></div>
+      <div id="modalDesc" style="font-size:13px;color:var(--m2);line-height:1.7;margin-bottom:24px"></div>
+      <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--m);margin-bottom:8px">ХЭМЖЭЭ</div>
+      <div id="modalSizes" style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px"></div>
+      <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--m);margin-bottom:8px">ӨНГӨ</div>
+      <div id="modalColors" style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:24px"></div>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:24px">
+        <button onclick="changeModalQty(-1)" style="background:var(--s2);border:1px solid var(--b2);color:var(--t);width:36px;height:36px;border-radius:4px;font-size:18px;">−</button>
+        <span id="modalQtyNum" style="font-size:18px;font-weight:700;min-width:28px;text-align:center">1</span>
+        <button onclick="changeModalQty(1)" style="background:var(--s2);border:1px solid var(--b2);color:var(--t);width:36px;height:36px;border-radius:4px;font-size:18px;">+</button>
+      </div>
+      <button class="btn btn-red" style="width:100%;padding:15px" onclick="addFromModal()">САГСАНД НЭМЭХ</button>
+      <button onclick="closeModal()" style="position:absolute;top:14px;right:14px;background:rgba(0,0,0,.5);border:1px solid var(--b2);color:var(--t);width:32px;height:32px;border-radius:50%;font-size:14px;">✕</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let allProducts = [];
+let filteredProducts = [];
+let curCat = 'all';
+let modalProduct = null, modalSize = '', modalColor = '', modalQty = 1;
+
+// LOAD
+async function loadProducts() {
+  allProducts = await DB.products();
+  filteredProducts = [...allProducts];
+  renderGrid(filteredProducts);
+}
+
+function renderGrid(products) {
+  const grid = document.getElementById('prodGrid');
+  if (!products.length) {
+    grid.innerHTML = '<div style="text-align:center;padding:60px;color:var(--m);grid-column:1/-1">Бараа олдсонгүй</div>';
+    return;
+  }
+  grid.innerHTML = products.map(p => `
+    <div class="prod-card" onclick="openModal('${p.id}')">
+      <div class="prod-card-img">
+        ${p.images?.length ? `<img src="${p.images[0]}" alt="${p.name}">` : EMOJIS[p.category]||'👕'}
+        <span style="position:absolute;top:12px;left:12px;background:var(--red);color:#fff;font-size:9px;font-weight:700;letter-spacing:1px;padding:3px 8px;text-transform:uppercase">${CAT[p.category]||p.category}</span>
+      </div>
+      <div class="prod-card-body">
+        <div class="prod-card-cat">${CAT[p.category]||p.category}</div>
+        <div class="prod-card-name">${p.name}</div>
+        <div class="prod-card-foot">
+          <div class="prod-card-price">${fmt(p.price)}<span>₮</span></div>
+          <button class="prod-card-add" onclick="event.stopPropagation();quickAdd('${p.id}')">+</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function filterCat(cat, btn) {
+  curCat = cat;
+  document.querySelectorAll('.cat-pill').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  applyFilters();
+  document.getElementById('shop').scrollIntoView({ behavior:'smooth' });
+}
+
+function searchProducts(q) {
+  applyFilters(q);
+}
+
+function sortProducts(type) {
+  applyFilters(null, type);
+}
+
+function applyFilters(q, sort) {
+  const query = q ?? document.getElementById('searchInput').value.toLowerCase();
+  const sortType = sort ?? document.getElementById('sortSel').value;
+  let list = allProducts.filter(p => {
+    const matchCat = curCat === 'all' || p.category === curCat;
+    const matchQ = !query || p.name.toLowerCase().includes(query) || (p.description||'').toLowerCase().includes(query);
+    return matchCat && matchQ;
+  });
+  if (sortType === 'price-asc') list.sort((a,b) => a.price - b.price);
+  else if (sortType === 'price-desc') list.sort((a,b) => b.price - a.price);
+  else if (sortType === 'name') list.sort((a,b) => a.name.localeCompare(b.name));
+  renderGrid(list);
+}
+
+// MODAL
+function openModal(id) {
+  const p = allProducts.find(x => x.id === id);
+  if (!p) return;
+  modalProduct = p; modalSize = ''; modalColor = ''; modalQty = 1;
+  const sizes = Array.isArray(p.sizes) ? p.sizes : (p.sizes||'M').split(',');
+  const colors = Array.isArray(p.colors) ? p.colors : (p.colors||'Хар').split(',');
+  document.getElementById('modalImg').innerHTML = p.images?.length ? `<img src="${p.images[0]}" style="width:100%;height:100%;object-fit:cover;border-radius:10px 0 0 10px">` : `<div style="font-size:100px">${EMOJIS[p.category]||'👕'}</div>`;
+  document.getElementById('modalCat').textContent = CAT[p.category]||p.category;
+  document.getElementById('modalName').textContent = p.name;
+  document.getElementById('modalPrice').textContent = fmt(p.price) + '₮';
+  document.getElementById('modalDesc').textContent = p.description||'';
+  document.getElementById('modalSizes').innerHTML = sizes.map(s =>
+    `<button onclick="selectModalSize('${s}',this)" style="background:var(--s2);border:1px solid var(--b2);color:var(--t);padding:8px 14px;border-radius:4px;font-size:12px;font-weight:600;transition:all .15s" class="sz-btn">${s}</button>`
+  ).join('');
+  const colorMap = {'Цагаан':'#f5f5f0','Хар':'#111','Цэнхэр':'#2563eb','Улаан':'#e63946','Саарал':'#6b7280','Шар':'#eab308','Ногоон':'#16a34a'};
+  document.getElementById('modalColors').innerHTML = colors.map(c =>
+    `<button onclick="selectModalColor('${c}',this)" title="${c}" style="width:30px;height:30px;border-radius:50%;background:${colorMap[c]||'#888'};border:2px solid transparent;transition:all .15s;${c==='Цагаан'?'box-shadow:0 0 0 1px #444':''}" class="cl-btn"></button>`
+  ).join('');
+  document.getElementById('modalQtyNum').textContent = 1;
+  document.getElementById('prodModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function selectModalSize(s, btn) {
+  modalSize = s;
+  document.querySelectorAll('.sz-btn').forEach(b => { b.style.background='var(--s2)'; b.style.borderColor='var(--b2)'; });
+  btn.style.background = 'var(--red)'; btn.style.borderColor = 'var(--red)';
+}
+
+function selectModalColor(c, btn) {
+  modalColor = c;
+  document.querySelectorAll('.cl-btn').forEach(b => b.style.borderColor = 'transparent');
+  btn.style.borderColor = '#fff';
+}
+
+function changeModalQty(d) {
+  modalQty = Math.max(1, modalQty + d);
+  document.getElementById('modalQtyNum').textContent = modalQty;
+}
+
+function addFromModal() {
+  if (!modalSize) { showToast('Хэмжээ сонгоно уу'); return; }
+  if (!modalColor) { showToast('Өнгө сонгоно уу'); return; }
+  Cart.add(modalProduct, modalSize, modalColor, modalQty);
+  closeModal();
+  showToast(`${modalProduct.name} сагсанд нэмэгдлээ!`, 'ok');
+  renderCart();
+}
+
+function quickAdd(id) {
+  const p = allProducts.find(x => x.id === id);
+  if (!p) return;
+  const sizes = Array.isArray(p.sizes) ? p.sizes : (p.sizes||'M').split(',');
+  const colors = Array.isArray(p.colors) ? p.colors : (p.colors||'Хар').split(',');
+  Cart.add(p, sizes[0], colors[0], 1);
+  showToast(`${p.name} нэмэгдлээ!`, 'ok');
+  renderCart();
+}
+
+function closeModal() {
+  document.getElementById('prodModal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.getElementById('prodModal').addEventListener('click', e => { if (e.target === document.getElementById('prodModal')) closeModal(); });
+
+// CART
+function openCart() { document.getElementById('cartOverlay').classList.add('open'); document.body.style.overflow = 'hidden'; renderCart(); }
+function closeCart() { document.getElementById('cartOverlay').classList.remove('open'); document.body.style.overflow = ''; }
+
+function renderCart() {
+  const items = Cart.get();
+  const body = document.getElementById('cartBody');
+  const ft = document.getElementById('cartFt');
+  Cart.badge();
+  if (!items.length) {
+    body.innerHTML = '<div class="cart-empty"><div style="font-size:48px">🛒</div><div>Сагс хоосон</div></div>';
+    ft.style.display = 'none'; return;
+  }
+  ft.style.display = 'block';
+  body.innerHTML = items.map((item, i) => `
+    <div class="cart-item">
+      <div class="cart-item-img">${item.images?.length ? `<img src="${item.images[0]}">` : EMOJIS[item.category]||'👕'}</div>
+      <div class="cart-item-info">
+        <div class="cart-item-name">${item.name}</div>
+        <div class="cart-item-meta">${item.size} · ${item.color}</div>
+        <div class="cart-item-row">
+          <div class="cart-item-price">${fmt(item.price * item.qty)}₮</div>
+          <div class="cart-qty">
+            <button class="cqb" onclick="updCart(${i},-1)">−</button>
+            <span style="font-size:13px;font-weight:600">${item.qty}</span>
+            <button class="cqb" onclick="updCart(${i},1)">+</button>
+          </div>
+        </div>
+      </div>
+      <button class="cart-rm" onclick="rmCart(${i})">✕</button>
+    </div>`).join('');
+  document.getElementById('cartTotalAmt').textContent = fmt(Cart.total()) + '₮';
+}
+
+function updCart(i, d) { Cart.updateQty(i, Cart.get()[i].qty + d); renderCart(); }
+function rmCart(i) { Cart.remove(i); renderCart(); }
+
+// INIT
+document.addEventListener('DOMContentLoaded', () => {
+  Cart.badge();
+  loadProducts();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOLDWEAR — Захиалга хийх</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style id="shared-css"></style>
+<style>
+.co-layout{display:grid;grid-template-columns:1fr 380px;gap:32px;max-width:1080px;margin:0 auto;padding:48px 40px;}
+@media(max-width:860px){.co-layout{grid-template-columns:1fr;padding:32px 20px;}}
+.co-title{font-family:var(--fd);font-size:44px;letter-spacing:2px;margin-bottom:32px;}
+.pay-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+.pay-opt{background:var(--s2);border:2px solid var(--b2);border-radius:6px;padding:14px;text-align:center;cursor:pointer;transition:all .2s;}
+.pay-opt.sel{border-color:var(--red);background:rgba(230,57,70,.1);}
+.pay-icon{font-size:26px;margin-bottom:5px;}
+.pay-name{font-size:12px;font-weight:700;letter-spacing:.5px;}
+.summary-box{background:var(--s1);border:1px solid var(--b1);border-radius:8px;padding:24px;position:sticky;top:80px;}
+.sum-title{font-family:var(--fd);font-size:22px;letter-spacing:1px;margin-bottom:16px;color:var(--m2);}
+.sum-item{display:flex;justify-content:space-between;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--b1);}
+.sum-item-name{font-size:13px;font-weight:600;}
+.sum-item-sub{font-size:11px;color:var(--m);margin-top:2px;}
+.sum-item-price{font-family:var(--fd);font-size:18px;color:var(--red);flex-shrink:0;margin-left:8px;}
+.sum-total{display:flex;justify-content:space-between;align-items:baseline;padding-top:16px;margin-top:4px;}
+.sum-total-lbl{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:1px;}
+.sum-total-amt{font-family:var(--fd);font-size:28px;}
+.transfer-info{background:var(--s2);border:1px solid var(--b2);border-radius:5px;padding:14px;font-size:13px;line-height:2;color:var(--m2);margin-top:8px;display:none;}
+/* QPAY MODAL */
+.qpay-box{background:var(--s1);border:1px solid var(--b1);border-radius:10px;padding:36px;max-width:420px;width:100%;text-align:center;}
+.qpay-qr{width:180px;height:180px;background:#fff;border-radius:8px;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;}
+.qpay-banks{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:20px;}
+.bank-btn{background:var(--s2);border:1px solid var(--b2);color:var(--t);padding:9px 5px;font-size:11px;font-weight:600;border-radius:4px;transition:all .15s;}
+.bank-btn:hover{border-color:var(--red);color:var(--red);}
+</style>
+</head>
+<body>
+<script>document.getElementById('shared-css').textContent = SHARED_CSS;</script>
+
+<nav class="bw-nav">
+  <div class="bw-nav-logo" onclick="goTo('index.html')">BOLD<span>WEAR</span></div>
+  <div class="bw-nav-links">
+    <a onclick="goTo('index.html')">Нүүр</a>
+    <a onclick="goTo('index.html')">Дэлгүүр</a>
+  </div>
+  <div class="bw-nav-actions">
+    <button class="bw-nav-icon" onclick="history.back()">← Буцах</button>
+  </div>
+</nav>
+
+<!-- CHECKOUT PAGE -->
+<div id="checkoutPage">
+  <div class="co-layout">
+    <div>
+      <div class="co-title">ЗАХИАЛГА</div>
+
+      <!-- Хувийн мэдээлэл -->
+      <div class="card" style="padding:24px;margin-bottom:20px">
+        <div style="font-family:var(--fd);font-size:20px;letter-spacing:1px;color:var(--m2);margin-bottom:18px">ХУВИЙН МЭДЭЭЛЭЛ</div>
+        <div class="f-row">
+          <div class="f-group">
+            <label class="f-label">Нэр <span class="req">*</span></label>
+            <input class="f-input" id="coName" placeholder="Бүтэн нэр">
+            <span class="f-err" id="e-coName">Нэр оруулна уу</span>
+          </div>
+          <div class="f-group">
+            <label class="f-label">Утас <span class="req">*</span></label>
+            <input class="f-input" id="coPhone" placeholder="9911-2233" oninput="fmtPhone(this)">
+            <span class="f-err" id="e-coPhone">Утас оруулна уу</span>
+          </div>
+        </div>
+        <div class="f-group">
+          <label class="f-label">И-мэйл</label>
+          <input class="f-input" type="email" id="coEmail" placeholder="email@example.com">
+        </div>
+        <div class="f-group">
+          <label class="f-label">Хүргэлтийн хаяг <span class="req">*</span></label>
+          <textarea class="f-input" id="coAddr" rows="2" placeholder="Дүүрэг, хороо, байр, тоот..." style="resize:none"></textarea>
+          <span class="f-err" id="e-coAddr">Хаяг оруулна уу</span>
+        </div>
+        <div class="f-group">
+          <label class="f-label">Нэмэлт тэмдэглэл</label>
+          <textarea class="f-input" id="coNotes" rows="2" placeholder="Хүргэлтийн хаяг, тусгай хүсэлт..." style="resize:none"></textarea>
+        </div>
+      </div>
+
+      <!-- Төлбөр -->
+      <div class="card" style="padding:24px">
+        <div style="font-family:var(--fd);font-size:20px;letter-spacing:1px;color:var(--m2);margin-bottom:18px">ТӨЛБӨРИЙН АРГА</div>
+        <div class="pay-grid">
+          <div class="pay-opt sel" id="pay-qpay" onclick="selPay('qpay')">
+            <div class="pay-icon">📱</div>
+            <div class="pay-name">QPAY</div>
+          </div>
+          <div class="pay-opt" id="pay-transfer" onclick="selPay('transfer')">
+            <div class="pay-icon">🏦</div>
+            <div class="pay-name">ШИЛЖҮҮЛЭГ</div>
+          </div>
+        </div>
+        <div id="transferInfo" class="transfer-info">
+          🏦 <strong style="color:var(--t)">Хаан Банк</strong><br>
+          Данс: <strong style="color:var(--t)">5000123456789</strong><br>
+          Нэр: <strong style="color:var(--t)">BOLDWEAR LLC</strong><br>
+          Гүйлгээний утга: <strong style="color:var(--red)" id="transferRef">ЗАХИАЛГА-XXXX</strong>
+        </div>
+      </div>
+
+      <button class="btn btn-red" style="width:100%;padding:16px;margin-top:20px;font-size:14px" id="placeBtn" onclick="placeOrder()">
+        ЗАХИАЛГА БАТЛАХ →
+      </button>
+    </div>
+
+    <!-- SUMMARY -->
+    <div>
+      <div class="summary-box">
+        <div class="sum-title">НИЙТ ДҮН</div>
+        <div id="sumItems"></div>
+        <div class="sum-total">
+          <span class="sum-total-lbl">Нийт</span>
+          <span class="sum-total-amt" id="sumTotal">₮0</span>
+        </div>
+        <div style="font-size:11px;color:var(--m);margin-top:10px;line-height:1.7">
+          * Хүргэлтийн төлбөр тусад нь тооцно<br>
+          * Захиалга баталгаажсаны дараа холбогдно
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS PAGE -->
+<div id="successPage" style="display:none;min-height:80vh;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:60px 40px">
+  <div style="font-size:72px;margin-bottom:20px;animation:pop .4s ease">✅</div>
+  <div style="font-family:var(--fd);font-size:52px;letter-spacing:2px;margin-bottom:10px">БАЯРЛАЛАА!</div>
+  <p style="font-size:15px;color:var(--m2);max-width:380px;margin:0 auto 16px;line-height:1.7">Таны захиалга амжилттай бүртгэгдлээ. Бид тантай удахгүй холбогдно.</p>
+  <div id="successOrderId" style="display:inline-block;background:var(--s2);border:1px solid var(--b2);padding:8px 20px;font-family:monospace;letter-spacing:2px;font-size:13px;color:var(--m2);border-radius:4px;margin-bottom:28px">ЗАХИАЛГА #—</div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+    <button class="btn btn-red" onclick="goTo('index.html')">🛍 ДЭЛГҮҮР</button>
+    <button class="btn btn-outline" onclick="goTo('profile.html')">📦 ЗАХИАЛГУУД</button>
+  </div>
+</div>
+
+<!-- QPAY MODAL -->
+<div class="modal-ov" id="qpayModal">
+  <div class="qpay-box">
+    <div style="font-family:var(--fd);font-size:30px;letter-spacing:2px;margin-bottom:6px">QPAY</div>
+    <div style="font-size:13px;color:var(--m2);margin-bottom:20px">QR код уншуулж эсвэл банкны апп-аар төлнө үү</div>
+    <div class="qpay-qr">
+      <svg width="160" height="160" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+        <rect x="10" y="10" width="50" height="50" rx="4" fill="none" stroke="#111" stroke-width="6"/>
+        <rect x="22" y="22" width="26" height="26" rx="2" fill="#111"/>
+        <rect x="100" y="10" width="50" height="50" rx="4" fill="none" stroke="#111" stroke-width="6"/>
+        <rect x="112" y="22" width="26" height="26" rx="2" fill="#111"/>
+        <rect x="10" y="100" width="50" height="50" rx="4" fill="none" stroke="#111" stroke-width="6"/>
+        <rect x="22" y="112" width="26" height="26" rx="2" fill="#111"/>
+        <rect x="70" y="10" width="8" height="8" fill="#111"/><rect x="82" y="10" width="8" height="8" fill="#111"/>
+        <rect x="70" y="22" width="8" height="8" fill="#111"/><rect x="82" y="22" width="8" height="8" fill="#111"/>
+        <rect x="70" y="70" width="8" height="8" fill="#111"/><rect x="82" y="82" width="8" height="8" fill="#111"/>
+        <rect x="70" y="100" width="8" height="8" fill="#111"/><rect x="82" y="112" width="8" height="8" fill="#111"/>
+        <rect x="100" y="70" width="8" height="8" fill="#111"/><rect x="112" y="82" width="8" height="8" fill="#111"/>
+        <rect x="124" y="70" width="8" height="8" fill="#111"/><rect x="136" y="82" width="8" height="8" fill="#111"/>
+        <rect x="100" y="112" width="8" height="8" fill="#111"/><rect x="124" y="100" width="8" height="8" fill="#111"/>
+      </svg>
+    </div>
+    <div style="font-family:var(--fd);font-size:34px;color:var(--red);margin-bottom:8px" id="qpayAmt">₮0</div>
+    <div style="font-size:12px;color:var(--m2);margin-bottom:20px;line-height:1.6">
+      Захиалгын дугаар: <strong id="qpayRef">—</strong><br>
+      Төлбөр хийсний дараа доорх товчийг дарна уу
+    </div>
+    <div class="qpay-banks">
+      <button class="bank-btn">Хаан Банк</button>
+      <button class="bank-btn">Голомт</button>
+      <button class="bank-btn">Хас Банк</button>
+      <button class="bank-btn">Төрийн Банк</button>
+      <button class="bank-btn">Богд Банк</button>
+      <button class="bank-btn">Капитал</button>
+    </div>
+    <button class="btn" style="width:100%;padding:15px;background:#22c55e;color:#fff;font-size:13px" onclick="confirmPay()">✅ ТӨЛБӨР ХИЙЛЭЭ</button>
+    <button onclick="document.getElementById('qpayModal').classList.remove('open')" style="background:none;border:none;color:var(--m);font-size:12px;margin-top:12px;cursor:pointer">Буцах</button>
+  </div>
+</div>
+
+<script>
+document.getElementById('shared-css').textContent = SHARED_CSS;
+let selPayMethod = 'qpay';
+let curOrderId = null;
+
+// INIT
+function init() {
+  const items = Cart.get();
+  if (!items.length) { goTo('index.html'); return; }
+  renderSummary(items);
+  autoFillUser();
+  document.getElementById('transferRef').textContent = 'BOLDWEAR-'+Math.random().toString(36).substr(2,6).toUpperCase();
+}
+
+async function autoFillUser() {
+  const u = await Auth.getUser();
+  if (!u) return;
+  if (u.user_metadata?.first_name) {
+    document.getElementById('coName').value = `${u.user_metadata.last_name||''} ${u.user_metadata.first_name}`.trim();
+  }
+  if (u.email) document.getElementById('coEmail').value = u.email;
+  if (sb) {
+    const {data} = await sb.from('profiles').select('*').eq('id',u.id).single().catch(()=>({data:null}));
+    if (data) {
+      if (data.phone) document.getElementById('coPhone').value = data.phone;
+      if (data.address) document.getElementById('coAddr').value = (data.city?data.city+', ':'')+data.address;
+    }
+  }
+}
+
+function renderSummary(items) {
+  document.getElementById('sumItems').innerHTML = items.map(i => `
+    <div class="sum-item">
+      <div>
+        <div class="sum-item-name">${i.name}</div>
+        <div class="sum-item-sub">${i.size} · ${i.color} × ${i.qty}</div>
+      </div>
+      <div class="sum-item-price">${fmt(i.price * i.qty)}₮</div>
+    </div>`).join('');
+  document.getElementById('sumTotal').textContent = fmt(Cart.total()) + '₮';
+}
+
+function selPay(m) {
+  selPayMethod = m;
+  document.querySelectorAll('.pay-opt').forEach(b => b.classList.remove('sel'));
+  document.getElementById('pay-'+m).classList.add('sel');
+  document.getElementById('transferInfo').style.display = m==='transfer' ? 'block' : 'none';
+}
+
+async function placeOrder() {
+  const name = document.getElementById('coName').value.trim();
+  const phone = document.getElementById('coPhone').value.trim();
+  const addr = document.getElementById('coAddr').value.trim();
+  const email = document.getElementById('coEmail').value.trim();
+  const notes = document.getElementById('coNotes').value.trim();
+  let ok = true;
+  [['coName','e-coName',v=>v.length>0],['coPhone','e-coPhone',v=>v.replace(/\D/g,'').length>=8],['coAddr','e-coAddr',v=>v.length>5]].forEach(([f,e,fn])=>{
+    const el=document.getElementById(f); const valid=fn(el.value.trim());
+    el.classList.toggle('err',!valid); document.getElementById(e).classList.toggle('show',!valid);
+    if(!valid) ok=false;
+  });
+  if (!ok) return;
+
+  const btn = document.getElementById('placeBtn');
+  btn.disabled=true; btn.innerHTML='<div class="spinner"></div> Боловсруулж байна...';
+
+  const u = await Auth.getUser();
+  const order = {
+    user_id: u?.id || null,
+    customer_name: name, customer_phone: phone,
+    customer_email: email||null, customer_address: addr,
+    items: Cart.get(), total_amount: Cart.total(),
+    payment_method: selPayMethod, payment_status:'unpaid',
+    status:'pending', notes: notes||null,
+  };
+
+  try {
+    const result = await DB.createOrder(order);
+    curOrderId = result.id || result;
+    if (selPayMethod === 'qpay') {
+      document.getElementById('qpayAmt').textContent = fmt(Cart.total()) + '₮';
+      document.getElementById('qpayRef').textContent = (curOrderId||'').toString().slice(0,8).toUpperCase();
+      document.getElementById('qpayModal').classList.add('open');
+    } else {
+      finishOrder();
+    }
+  } catch(e) { showToast('Алдаа: '+e.message); }
+  btn.disabled=false; btn.innerHTML='ЗАХИАЛГА БАТЛАХ →';
+}
+
+async function confirmPay() {
+  document.getElementById('qpayModal').classList.remove('open');
+  if (sb && curOrderId) {
+    await DB.updateOrder(curOrderId, {payment_status:'paid', status:'paid'}).catch(()=>{});
+  }
+  finishOrder();
+}
+
+function finishOrder() {
+  const id = (curOrderId||'').toString().slice(0,8).toUpperCase();
+  Cart.clear();
+  document.getElementById('checkoutPage').style.display = 'none';
+  const sp = document.getElementById('successPage');
+  sp.style.display = 'flex';
+  document.getElementById('successOrderId').textContent = 'ЗАХИАЛГА #' + id;
+}
+
+function fmtPhone(inp){let v=inp.value.replace(/\D/g,'').slice(0,8);if(v.length>4)v=v.slice(0,4)+'-'+v.slice(4);inp.value=v;}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

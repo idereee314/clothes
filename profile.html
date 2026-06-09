@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOLDWEAR — Профайл</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style id="shared-css"></style>
+<style>
+.profile-layout{display:grid;grid-template-columns:260px 1fr;gap:24px;max-width:1080px;margin:0 auto;padding:40px;}
+@media(max-width:768px){.profile-layout{grid-template-columns:1fr;padding:20px;}}
+.profile-sidebar{background:var(--s1);border:1px solid var(--b1);border-radius:8px;padding:24px;height:fit-content;position:sticky;top:80px;}
+.profile-avatar{width:72px;height:72px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 12px;}
+.profile-name{font-family:var(--fd);font-size:22px;letter-spacing:1px;text-align:center;margin-bottom:4px;}
+.profile-email{font-size:12px;color:var(--m);text-align:center;margin-bottom:20px;}
+.side-nav{display:flex;flex-direction:column;gap:2px;}
+.side-nav-item{padding:10px 14px;border-radius:5px;font-size:13px;font-weight:500;color:var(--m2);cursor:pointer;transition:all .15s;border-left:2px solid transparent;display:flex;align-items:center;gap:10px;}
+.side-nav-item:hover{color:var(--t);background:var(--s2);}
+.side-nav-item.active{color:var(--t);border-left-color:var(--red);background:rgba(230,57,70,.08);}
+.main-content{min-height:400px;}
+.section-title{font-family:var(--fd);font-size:36px;letter-spacing:2px;margin-bottom:24px;}
+/* ORDER TABLE */
+.ord-table{width:100%;border-collapse:collapse;}
+.ord-table th{text-align:left;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--m);padding:10px 14px;border-bottom:1px solid var(--b1);}
+.ord-table td{padding:14px;border-bottom:1px solid rgba(30,30,30,.8);font-size:13px;vertical-align:middle;}
+.ord-table tr:hover td{background:rgba(255,255,255,.02);}
+.ord-expand{background:var(--s2);border:1px solid var(--b2);color:var(--t);padding:4px 10px;font-size:11px;border-radius:3px;cursor:pointer;transition:all .15s;}
+.ord-expand:hover{border-color:var(--b3);}
+.ord-detail{display:none;background:var(--s2);border:1px solid var(--b1);}
+.ord-detail td{padding:16px;color:var(--m2);}
+/* PROFILE FORM */
+.prof-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:600px){.prof-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<script>document.getElementById('shared-css').textContent = SHARED_CSS;</script>
+
+<nav class="bw-nav">
+  <div class="bw-nav-logo" onclick="goTo('index.html')">BOLD<span>WEAR</span></div>
+  <div class="bw-nav-links">
+    <a onclick="goTo('index.html')">Нүүр</a>
+    <a onclick="goTo('index.html')">Дэлгүүр</a>
+    <a onclick="goTo('builder.html')">3D Builder</a>
+  </div>
+  <div class="bw-nav-actions">
+    <button class="bw-nav-cart" onclick="goTo('checkout.html')">🛒 Сагс <span class="cart-badge" style="display:none"></span></button>
+  </div>
+</nav>
+
+<div class="profile-layout">
+  <!-- SIDEBAR -->
+  <div class="profile-sidebar">
+    <div class="profile-avatar" id="profAvatar">👤</div>
+    <div class="profile-name" id="profName">—</div>
+    <div class="profile-email" id="profEmail">—</div>
+    <div class="side-nav">
+      <div class="side-nav-item active" onclick="showSection('orders',this)"><span>📦</span> Захиалгууд</div>
+      <div class="side-nav-item" onclick="showSection('info',this)"><span>👤</span> Мэдээлэл</div>
+      <div class="side-nav-item" onclick="showSection('designs',this)"><span>🎨</span> Дизайнууд</div>
+      <div class="side-nav-item" onclick="showSection('settings',this)"><span>⚙️</span> Тохиргоо</div>
+      <div class="side-nav-item" style="color:var(--red);margin-top:12px" onclick="Auth.signOut()"><span>🚪</span> Гарах</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main-content">
+    <!-- ORDERS -->
+    <div id="sec-orders">
+      <div class="section-title">ЗАХИАЛГУУД</div>
+      <div style="overflow-x:auto">
+        <table class="ord-table">
+          <thead><tr><th>#</th><th>Огноо</th><th>Бараа</th><th>Дүн</th><th>Статус</th><th>Төлбөр</th><th></th></tr></thead>
+          <tbody id="ordersBody"><tr><td colspan="7" class="loading-box"><div class="spinner"></div> Ачааллаж байна...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- INFO -->
+    <div id="sec-info" style="display:none">
+      <div class="section-title">МЭДЭЭЛЭЛ</div>
+      <div class="card" style="padding:28px">
+        <div class="prof-grid">
+          <div class="f-group"><label class="f-label">Овог</label><input class="f-input" id="piLast" placeholder="Батболд"></div>
+          <div class="f-group"><label class="f-label">Нэр</label><input class="f-input" id="piFirst" placeholder="Энхбаяр"></div>
+          <div class="f-group"><label class="f-label">Утас</label><input class="f-input" id="piPhone" placeholder="9911-2233"></div>
+          <div class="f-group"><label class="f-label">И-мэйл</label><input class="f-input" id="piEmail" readonly style="opacity:.6"></div>
+          <div class="f-group"><label class="f-label">Төрсөн өдөр</label><input class="f-input" type="date" id="piBirth"></div>
+          <div class="f-group"><label class="f-label">Хот/Аймаг</label>
+            <select class="f-input" id="piCity">
+              <option value="">Сонгоно уу...</option>
+              <option>Улаанбаатар</option><option>Дархан</option><option>Эрдэнэт</option>
+              <option>Чойбалсан</option><option>Мөрөн</option><option>Ховд</option>
+              <option>Арвайхээр</option><option>Бусад аймаг</option>
+            </select>
+          </div>
+        </div>
+        <div class="f-group">
+          <label class="f-label">Гэрийн хаяг</label>
+          <textarea class="f-input" id="piAddr" rows="2" style="resize:none" placeholder="Дүүрэг, хороо, байр, тоот"></textarea>
+        </div>
+        <button class="btn btn-red" style="padding:12px 28px" onclick="saveProfile()">ХАДГАЛАХ</button>
+      </div>
+    </div>
+
+    <!-- DESIGNS -->
+    <div id="sec-designs" style="display:none">
+      <div class="section-title">ДИЗАЙНУУД</div>
+      <div style="text-align:center;padding:60px;color:var(--m)">
+        <div style="font-size:56px;margin-bottom:12px">🎨</div>
+        <div style="font-size:14px;margin-bottom:20px">3D Builder-ээс хадгалсан дизайн байхгүй байна</div>
+        <button class="btn btn-red" onclick="goTo('builder.html')">3D BUILDER НЭЭХ →</button>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="sec-settings" style="display:none">
+      <div class="section-title">ТОХИРГОО</div>
+      <div class="card" style="padding:28px">
+        <div style="font-family:var(--fd);font-size:18px;letter-spacing:1px;color:var(--m2);margin-bottom:16px">НУУЦ ҮГ СОЛИХ</div>
+        <div class="f-group"><label class="f-label">Шинэ нууц үг</label><input class="f-input" type="password" id="newPass" placeholder="Хамгийн багадаа 8 тэмдэгт"></div>
+        <div class="f-group"><label class="f-label">Нууц үг давтах</label><input class="f-input" type="password" id="newPass2" placeholder="Давтана уу"></div>
+        <button class="btn btn-red" style="padding:12px 28px" onclick="changePass()">НУУЦ ҮГ СОЛИХ</button>
+        <hr style="border:none;border-top:1px solid var(--b1);margin:24px 0">
+        <div style="font-family:var(--fd);font-size:18px;letter-spacing:1px;color:var(--m2);margin-bottom:16px">МЭДЭГДЭЛ</div>
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:var(--m2);margin-bottom:10px">
+          <input type="checkbox" id="notifEmail" style="accent-color:var(--red)"> И-мэйлээр мэдэгдэл авах
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:var(--m2)">
+          <input type="checkbox" id="notifNews" style="accent-color:var(--red)"> Шинэ бараа, урамшуулалын мэдээ авах
+        </label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.getElementById('shared-css').textContent = SHARED_CSS;
+let curUser = null;
+let allOrders = [];
+
+async function init() {
+  curUser = await Auth.getUser();
+  if (!curUser) { goTo('auth.html'); return; }
+  // Fill header
+  const meta = curUser.user_metadata || {};
+  const name = [meta.last_name, meta.first_name].filter(Boolean).join(' ') || curUser.email?.split('@')[0] || 'Хэрэглэгч';
+  document.getElementById('profName').textContent = name;
+  document.getElementById('profEmail').textContent = curUser.email || '';
+  document.getElementById('profAvatar').textContent = name[0]?.toUpperCase() || '👤';
+  Cart.badge();
+  loadOrders();
+}
+
+async function loadOrders() {
+  const tbody = document.getElementById('ordersBody');
+  let orders;
+  if (sb) {
+    const {data} = await sb.from('orders').select('*').eq('user_id', curUser.id).order('created_at',{ascending:false}).catch(()=>({data:null}));
+    orders = data?.length ? data : DEMO_ORDERS.filter(o=>o.user_id==='demo');
+  } else {
+    orders = DEMO_ORDERS;
+  }
+  allOrders = orders;
+  if (!orders.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--m)">Захиалга байхгүй байна</td></tr>';
+    return;
+  }
+  tbody.innerHTML = orders.map((o,i) => {
+    const items = Array.isArray(o.items) ? o.items : [];
+    const itemsStr = items.map(it=>`${it.name} ×${it.qty}`).join(', ');
+    return `<tr>
+      <td><code style="font-size:11px;color:var(--m)">${(o.id||'').toString().slice(0,8).toUpperCase()}</code></td>
+      <td style="color:var(--m);font-size:12px">${fmtDate(o.created_at)}</td>
+      <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px">${itemsStr}</td>
+      <td style="font-family:var(--fd);font-size:18px;color:var(--red)">${fmt(o.total_amount)}₮</td>
+      <td><span class="badge" style="background:${STC[o.status]}22;color:${STC[o.status]}">${STS[o.status]||o.status}</span></td>
+      <td><span class="badge" style="background:${o.payment_status==='paid'?'#22c55e22':'#f59e0b22'};color:${o.payment_status==='paid'?'#22c55e':'#f59e0b'}">${o.payment_status==='paid'?'Төлсөн':'Төлөөгүй'}</span></td>
+      <td><button class="ord-expand" onclick="toggleDetail(${i})">Дэлгэрэнгүй</button></td>
+    </tr>
+    <tr class="ord-detail" id="detail-${i}"><td colspan="7">
+      <div style="padding:4px">
+        <strong>Хаяг:</strong> ${o.customer_address||'—'}<br>
+        <strong>Утас:</strong> ${o.customer_phone||'—'}<br>
+        <strong>Бараа:</strong><br>
+        ${items.map(it=>`• ${it.name} — ${it.size}, ${it.color}, ×${it.qty} = ${fmt(it.price*it.qty)}₮`).join('<br>')}
+        ${o.notes?`<br><strong>Тэмдэглэл:</strong> ${o.notes}`:''}
+      </div>
+    </td></tr>`;
+  }).join('');
+}
+
+function toggleDetail(i) {
+  const el = document.getElementById('detail-'+i);
+  el.style.display = el.style.display==='table-row' ? 'none' : 'table-row';
+}
+
+async function loadProfile() {
+  if (!curUser) return;
+  document.getElementById('piEmail').value = curUser.email || '';
+  const meta = curUser.user_metadata||{};
+  document.getElementById('piFirst').value = meta.first_name||'';
+  document.getElementById('piLast').value = meta.last_name||'';
+  if (sb) {
+    const {data} = await sb.from('profiles').select('*').eq('id',curUser.id).single().catch(()=>({data:null}));
+    if (data) {
+      document.getElementById('piPhone').value = data.phone||'';
+      document.getElementById('piBirth').value = data.birthdate||'';
+      document.getElementById('piCity').value = data.city||'';
+      document.getElementById('piAddr').value = data.address||'';
+    }
+  }
+}
+
+async function saveProfile() {
+  const data = {
+    last_name: document.getElementById('piLast').value.trim(),
+    first_name: document.getElementById('piFirst').value.trim(),
+    phone: document.getElementById('piPhone').value.trim(),
+    birthdate: document.getElementById('piBirth').value,
+    city: document.getElementById('piCity').value,
+    address: document.getElementById('piAddr').value.trim(),
+  };
+  if (sb) {
+    const {error} = await sb.from('profiles').upsert([{id:curUser.id,...data}]).catch(e=>({error:e}));
+    if (error) { showToast('Алдаа: '+error.message); return; }
+  }
+  showToast('Мэдээлэл хадгалагдлаа!', 'ok');
+}
+
+async function changePass() {
+  const p1 = document.getElementById('newPass').value;
+  const p2 = document.getElementById('newPass2').value;
+  if (p1.length < 8) { showToast('Нууц үг хамгийн багадаа 8 тэмдэгт байна'); return; }
+  if (p1 !== p2) { showToast('Нууц үг таарахгүй байна'); return; }
+  if (!sb) { showToast('Demo горимд боломжгүй'); return; }
+  const {error} = await sb.auth.updateUser({password:p1});
+  if (error) showToast('Алдаа: '+error.message);
+  else { showToast('Нууц үг солигдлоо!','ok'); document.getElementById('newPass').value=''; document.getElementById('newPass2').value=''; }
+}
+
+function showSection(sec, btn) {
+  ['orders','info','designs','settings'].forEach(s => {
+    document.getElementById('sec-'+s).style.display = s===sec?'block':'none';
+  });
+  document.querySelectorAll('.side-nav-item').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  if (sec==='info') loadProfile();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

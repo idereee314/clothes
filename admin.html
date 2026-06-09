@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOLDWEAR — Admin Panel</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style id="shared-css"></style>
+<style>
+.admin-app{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 62px);}
+@media(max-width:768px){.admin-app{grid-template-columns:1fr;}}
+.admin-rail{background:var(--s1);border-right:1px solid var(--b1);padding:20px 0;position:sticky;top:62px;height:calc(100vh - 62px);overflow-y:auto;}
+.admin-logo{padding:0 20px 20px;border-bottom:1px solid var(--b1);margin-bottom:12px;}
+.admin-logo-t{font-family:var(--fd);font-size:18px;letter-spacing:2px;}
+.admin-logo-s{font-size:10px;color:var(--m);letter-spacing:1px;text-transform:uppercase;}
+.admin-nav-item{display:flex;align-items:center;gap:10px;padding:11px 20px;font-size:12px;font-weight:600;color:var(--m2);cursor:pointer;transition:all .15s;border-left:2px solid transparent;}
+.admin-nav-item:hover{color:var(--t);background:rgba(255,255,255,.03);}
+.admin-nav-item.active{color:var(--t);border-left-color:var(--red);background:rgba(230,57,70,.07);}
+.admin-main{padding:32px;}
+.page-title{font-family:var(--fd);font-size:38px;letter-spacing:2px;margin-bottom:24px;}
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:32px;}
+.stat-card{background:var(--s1);border:1px solid var(--b1);border-radius:7px;padding:20px;position:relative;overflow:hidden;}
+.stat-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--red);}
+.sc-label{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--m);margin-bottom:6px;}
+.sc-num{font-family:var(--fd);font-size:34px;}
+.sc-ico{position:absolute;right:16px;top:16px;font-size:26px;opacity:.15;}
+/* TABLE */
+.data-table{width:100%;border-collapse:collapse;}
+.data-table th{text-align:left;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--m);padding:10px 14px;border-bottom:1px solid var(--b1);}
+.data-table td{padding:13px 14px;border-bottom:1px solid rgba(28,28,28,.9);font-size:13px;vertical-align:middle;}
+.data-table tr:hover td{background:rgba(255,255,255,.018);}
+.tbl-action{background:var(--s2);border:1px solid var(--b2);color:var(--t);padding:4px 10px;font-size:11px;border-radius:3px;cursor:pointer;transition:all .15s;}
+.tbl-action:hover{border-color:var(--b3);}
+.tbl-action.danger:hover{border-color:var(--red);color:var(--red);}
+/* TOOLBAR */
+.toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px;flex-wrap:wrap;}
+.toolbar-search{background:var(--s2);border:1px solid var(--b2);color:var(--t);padding:9px 14px;border-radius:5px;font-size:12px;outline:none;width:260px;}
+.toolbar-search:focus{border-color:var(--red);}
+/* FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr;}}
+/* CONFIG BOX */
+.config-box{background:rgba(230,57,70,.06);border:1px solid rgba(230,57,70,.25);border-radius:7px;padding:20px;margin-bottom:24px;}
+.config-title{font-family:var(--fd);font-size:18px;letter-spacing:1px;margin-bottom:14px;color:var(--m2);}
+.config-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+.status-sel{background:var(--s2);border:1px solid var(--b2);color:var(--t);padding:5px 8px;border-radius:3px;font-size:11px;outline:none;cursor:pointer;}
+</style>
+</head>
+<body>
+<script>document.getElementById('shared-css').textContent = SHARED_CSS;</script>
+
+<!-- LOGIN -->
+<div id="loginPage" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px">
+  <div style="background:var(--s1);border:1px solid var(--b1);border-radius:10px;padding:40px;max-width:400px;width:100%">
+    <div style="font-family:var(--fd);font-size:28px;letter-spacing:2px;margin-bottom:4px">ADMIN <span style="color:var(--red)">НЭВТРЭХ</span></div>
+    <div style="font-size:13px;color:var(--m2);margin-bottom:24px">Demo: admin@boldwear.mn / admin1234</div>
+    <div class="f-group"><label class="f-label">И-мэйл</label><input class="f-input" type="email" id="adEmail" value="admin@boldwear.mn"></div>
+    <div class="f-group"><label class="f-label">Нууц үг</label><input class="f-input" type="password" id="adPass" value="admin1234"></div>
+    <div id="loginErr" style="color:var(--red);font-size:12px;margin-bottom:10px;display:none"></div>
+    <button class="btn btn-red" style="width:100%;padding:13px" onclick="adminLogin()">НЭВТРЭХ</button>
+  </div>
+</div>
+
+<!-- ADMIN APP -->
+<div id="adminApp" style="display:none">
+  <nav class="bw-nav">
+    <div class="bw-nav-logo" onclick="goTo('index.html')">BOLD<span>WEAR</span></div>
+    <div class="bw-nav-links">
+      <a style="color:var(--red)">ADMIN PANEL</a>
+    </div>
+    <div class="bw-nav-actions">
+      <button class="bw-nav-icon" onclick="goTo('index.html')" title="Сайт харах">🌐</button>
+      <button class="bw-nav-icon" onclick="adminLogout()" title="Гарах">🚪</button>
+    </div>
+  </nav>
+
+  <div class="admin-app">
+    <div class="admin-rail">
+      <div class="admin-logo">
+        <div class="admin-logo-t">BOLDWEAR</div>
+        <div class="admin-logo-s">Admin Panel</div>
+      </div>
+      <div class="admin-nav-item active" onclick="showSec('dashboard',this)"><span>📊</span> Дашбоард</div>
+      <div class="admin-nav-item" onclick="showSec('orders',this)"><span>📦</span> Захиалгууд</div>
+      <div class="admin-nav-item" onclick="showSec('products',this)"><span>👕</span> Бараанууд</div>
+      <div class="admin-nav-item" onclick="showSec('add-product',this)"><span>➕</span> Бараа нэмэх</div>
+      <div class="admin-nav-item" onclick="showSec('customers',this)"><span>👥</span> Хэрэглэгчид</div>
+      <div class="admin-nav-item" onclick="showSec('config',this)"><span>⚙️</span> Тохиргоо</div>
+    </div>
+
+    <div class="admin-main">
+
+      <!-- DASHBOARD -->
+      <div id="sec-dashboard">
+        <div class="page-title">ДАШБОАРД</div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="sc-label">Нийт захиалга</div><div class="sc-num" id="st-orders">—</div><div class="sc-ico">📦</div></div>
+          <div class="stat-card"><div class="sc-label">Хүлээгдэж байна</div><div class="sc-num" id="st-pending">—</div><div class="sc-ico">⏳</div></div>
+          <div class="stat-card"><div class="sc-label">Нийт орлого</div><div class="sc-num" id="st-revenue">—</div><div class="sc-ico">💰</div></div>
+          <div class="stat-card"><div class="sc-label">Нийт бараа</div><div class="sc-num" id="st-prods">—</div><div class="sc-ico">👕</div></div>
+        </div>
+        <div style="font-family:var(--fd);font-size:20px;letter-spacing:1px;color:var(--m2);margin-bottom:14px">СҮҮЛИЙН ЗАХИАЛГУУД</div>
+        <div style="overflow-x:auto">
+          <table class="data-table"><thead><tr><th>ID</th><th>Нэр</th><th>Утас</th><th>Дүн</th><th>Статус</th><th>Огноо</th></tr></thead>
+          <tbody id="dashOrdersTbody"></tbody></table>
+        </div>
+      </div>
+
+      <!-- ORDERS -->
+      <div id="sec-orders" style="display:none">
+        <div class="page-title">ЗАХИАЛГУУД</div>
+        <div class="toolbar">
+          <input class="toolbar-search" placeholder="🔍 Нэр, утас хайх..." oninput="filterOrders(this.value)" id="ordSearch">
+          <div style="display:flex;gap:8px">
+            <select class="status-sel" onchange="filterOrdersByStatus(this.value)">
+              <option value="">Бүгд</option>
+              <option value="pending">Хүлээгдэж байна</option>
+              <option value="paid">Төлсөн</option>
+              <option value="processing">Боловсруулж байна</option>
+              <option value="shipped">Хүргэлтэнд</option>
+              <option value="delivered">Хүргэгдсэн</option>
+              <option value="cancelled">Цуцлагдсан</option>
+            </select>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead><tr><th>ID</th><th>Нэр</th><th>Утас</th><th>Бараа</th><th>Дүн</th><th>Статус</th><th>Огноо</th><th>Солих</th></tr></thead>
+            <tbody id="ordersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PRODUCTS -->
+      <div id="sec-products" style="display:none">
+        <div class="page-title">БАРААНУУД</div>
+        <div class="toolbar">
+          <input class="toolbar-search" placeholder="🔍 Бараа хайх..." oninput="filterProducts(this.value)">
+          <button class="btn btn-red btn-sm" onclick="showSec('add-product',null)">+ НЭМЭХ</button>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead><tr><th>Зураг</th><th>Нэр</th><th>Ангилал</th><th>Үнэ</th><th>Нөөц</th><th></th></tr></thead>
+            <tbody id="productsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ADD PRODUCT -->
+      <div id="sec-add-product" style="display:none">
+        <div class="page-title">БАРАА НЭМЭХ</div>
+        <div class="card" style="padding:28px">
+          <div class="form-grid">
+            <div class="f-group"><label class="f-label">Нэр *</label><input class="f-input" id="apName" placeholder="Бараа нэр"></div>
+            <div class="f-group"><label class="f-label">Үнэ (₮) *</label><input class="f-input" type="number" id="apPrice" placeholder="25000"></div>
+            <div class="f-group"><label class="f-label">Ангилал *</label>
+              <select class="f-input" id="apCat">
+                <option value="tshirt">T-Shirt</option><option value="polo">Polo</option>
+                <option value="hoodie">Hoodie</option><option value="pants">Pants</option>
+                <option value="shorts">Shorts</option><option value="cap">Cap</option>
+                <option value="socks">Socks</option><option value="gi">BJJ Gi</option>
+                <option value="rashguard">Rashguard</option><option value="belt">Belt</option>
+                <option value="custom">Кастом</option>
+              </select>
+            </div>
+            <div class="f-group"><label class="f-label">Нөөц</label><input class="f-input" type="number" id="apStock" placeholder="100"></div>
+          </div>
+          <div class="f-group"><label class="f-label">Зургийн URL</label><input class="f-input" id="apImg" placeholder="https://..."></div>
+          <div class="f-group"><label class="f-label">Тайлбар</label><textarea class="f-input" id="apDesc" rows="2" style="resize:none" placeholder="Бараа тайлбар..."></textarea></div>
+          <div class="form-grid">
+            <div class="f-group"><label class="f-label">Хэмжээ (таслалаар)</label><input class="f-input" id="apSizes" value="S,M,L,XL,XXL"></div>
+            <div class="f-group"><label class="f-label">Өнгө (таслалаар)</label><input class="f-input" id="apColors" value="Цагаан,Хар,Цэнхэр"></div>
+          </div>
+          <button class="btn btn-red" style="width:100%;padding:14px" onclick="addProduct()">БАРАА НЭМЭХ</button>
+        </div>
+      </div>
+
+      <!-- CUSTOMERS -->
+      <div id="sec-customers" style="display:none">
+        <div class="page-title">ХЭРЭГЛЭГЧИД</div>
+        <div style="text-align:center;padding:60px;color:var(--m)">
+          <div style="font-size:48px;margin-bottom:12px">👥</div>
+          <div>Supabase холбогдсоны дараа хэрэглэгчийн жагсаалт харагдана</div>
+        </div>
+      </div>
+
+      <!-- CONFIG -->
+      <div id="sec-config" style="display:none">
+        <div class="page-title">ТОХИРГОО</div>
+        <div class="config-box">
+          <div class="config-title">⚙️ SUPABASE ХОЛБОЛТ</div>
+          <div class="config-row">
+            <div class="f-group"><label class="f-label">Project URL</label><input class="f-input" id="cfUrl" placeholder="https://xxxx.supabase.co"></div>
+            <div class="f-group"><label class="f-label">Anon Key</label><input class="f-input" id="cfKey" placeholder="eyJhbGci..."></div>
+          </div>
+          <button class="btn btn-red btn-sm" onclick="saveConfig()">ХОЛБОХ</button>
+          <span id="cfStatus" style="margin-left:12px;font-size:12px;color:var(--m)"></span>
+        </div>
+        <div class="card" style="padding:24px">
+          <div style="font-family:var(--fd);font-size:18px;letter-spacing:1px;color:var(--m2);margin-bottom:16px">ДЭЛГҮҮРИЙН МЭДЭЭЛЭЛ</div>
+          <div class="form-grid">
+            <div class="f-group"><label class="f-label">Дэлгүүрийн нэр</label><input class="f-input" value="BOLDWEAR"></div>
+            <div class="f-group"><label class="f-label">Утас</label><input class="f-input" placeholder="9911-2233"></div>
+            <div class="f-group"><label class="f-label">И-мэйл</label><input class="f-input" placeholder="info@boldwear.mn"></div>
+            <div class="f-group"><label class="f-label">Хаан Банк данс</label><input class="f-input" placeholder="5000123456789"></div>
+          </div>
+          <button class="btn btn-red btn-sm" onclick="showToast('Хадгалагдлаа!','ok')">ХАДГАЛАХ</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+document.getElementById('shared-css').textContent = SHARED_CSS;
+let adminOrders = [], adminProducts = [];
+
+// ── LOGIN ──
+async function adminLogin() {
+  const email = document.getElementById('adEmail').value.trim();
+  const pass = document.getElementById('adPass').value;
+  const errEl = document.getElementById('loginErr');
+  errEl.style.display = 'none';
+  if (email === 'admin@boldwear.mn' && pass === 'admin1234') {
+    document.getElementById('loginPage').style.display = 'none';
+    document.getElementById('adminApp').style.display = 'block';
+    loadDashboard();
+    return;
+  }
+  if (sb) {
+    try {
+      const {data,error} = await sb.auth.signInWithPassword({email,password:pass});
+      if (error) throw error;
+      document.getElementById('loginPage').style.display = 'none';
+      document.getElementById('adminApp').style.display = 'block';
+      loadDashboard();
+    } catch(e) { errEl.textContent = 'И-мэйл/нууц үг буруу'; errEl.style.display = 'block'; }
+  } else {
+    errEl.textContent = 'Буруу нэр/нууц үг. Demo: admin@boldwear.mn / admin1234';
+    errEl.style.display = 'block';
+  }
+}
+
+function adminLogout() { document.getElementById('adminApp').style.display='none'; document.getElementById('loginPage').style.display='flex'; }
+
+// ── SECTIONS ──
+function showSec(sec, btn) {
+  ['dashboard','orders','products','add-product','customers','config'].forEach(s => {
+    document.getElementById('sec-'+s).style.display = s===sec?'block':'none';
+  });
+  document.querySelectorAll('.admin-nav-item').forEach(b=>b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (sec==='orders') loadOrders();
+  if (sec==='products') loadProductsTable();
+  if (sec==='config') { const u=localStorage.getItem('bw_url'); if(u){document.getElementById('cfUrl').value=u;document.getElementById('cfKey').value=localStorage.getItem('bw_key')||'';} }
+}
+
+// ── DASHBOARD ──
+async function loadDashboard() {
+  const [orders, prods] = await Promise.all([DB.allOrders(), DB.products()]);
+  adminOrders = orders; adminProducts = prods;
+  document.getElementById('st-orders').textContent = orders.length;
+  document.getElementById('st-pending').textContent = orders.filter(o=>o.status==='pending').length;
+  document.getElementById('st-revenue').textContent = fmt(orders.filter(o=>o.payment_status==='paid').reduce((s,o)=>s+o.total_amount,0)) + '₮';
+  document.getElementById('st-prods').textContent = prods.length;
+  document.getElementById('dashOrdersTbody').innerHTML = orders.slice(0,8).map(o=>orderRow(o,true)).join('') || emptyRow(6);
+}
+
+// ── ORDERS ──
+async function loadOrders() {
+  document.getElementById('ordersTableBody').innerHTML = `<tr><td colspan="8" class="loading-box"><div class="spinner"></div></td></tr>`;
+  adminOrders = await DB.allOrders();
+  renderOrdersTable(adminOrders);
+}
+
+function renderOrdersTable(orders) {
+  document.getElementById('ordersTableBody').innerHTML = orders.map(o=>orderRow(o,false)).join('') || emptyRow(8);
+}
+
+function orderRow(o, short) {
+  const id = (o.id||'').toString().slice(0,8).toUpperCase();
+  const items = Array.isArray(o.items) ? o.items.map(i=>`${i.name}×${i.qty}`).join(', ') : '—';
+  const date = fmtDate(o.created_at);
+  const stBadge = `<span class="badge" style="background:${STC[o.status]}22;color:${STC[o.status]}">${STS[o.status]||o.status}</span>`;
+  if (short) return `<tr><td><code style="font-size:11px;color:var(--m)">${id}</code></td><td>${o.customer_name}</td><td>${o.customer_phone}</td><td style="font-family:var(--fd);font-size:18px;color:var(--red)">${fmt(o.total_amount)}₮</td><td>${stBadge}</td><td style="font-size:11px;color:var(--m)">${date}</td></tr>`;
+  return `<tr>
+    <td><code style="font-size:11px;color:var(--m)">${id}</code></td>
+    <td>${o.customer_name}</td>
+    <td>${o.customer_phone}</td>
+    <td style="font-size:11px;color:var(--m);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${items}</td>
+    <td style="font-family:var(--fd);font-size:18px;color:var(--red)">${fmt(o.total_amount)}₮</td>
+    <td>${stBadge}</td>
+    <td style="font-size:11px;color:var(--m)">${date}</td>
+    <td>
+      <select class="status-sel" onchange="changeOrderStatus('${o.id}',this.value)">
+        <option value="">Солих</option>
+        <option value="pending">Хүлээгдэж байна</option>
+        <option value="paid">Төлсөн</option>
+        <option value="processing">Боловсруулж байна</option>
+        <option value="shipped">Хүргэлтэнд</option>
+        <option value="delivered">Хүргэгдсэн</option>
+        <option value="cancelled">Цуцлагдсан</option>
+      </select>
+    </td>
+  </tr>`;
+}
+
+async function changeOrderStatus(id, status) {
+  if (!status) return;
+  await DB.updateOrder(id, {status});
+  showToast('Статус шинэчлэгдлээ', 'ok');
+  setTimeout(loadOrders, 300);
+}
+
+function filterOrders(q) {
+  const filtered = adminOrders.filter(o => o.customer_name.toLowerCase().includes(q.toLowerCase()) || o.customer_phone.includes(q));
+  renderOrdersTable(filtered);
+}
+
+function filterOrdersByStatus(s) {
+  renderOrdersTable(s ? adminOrders.filter(o=>o.status===s) : adminOrders);
+}
+
+// ── PRODUCTS TABLE ──
+async function loadProductsTable() {
+  document.getElementById('productsTableBody').innerHTML = `<tr><td colspan="6" class="loading-box"><div class="spinner"></div></td></tr>`;
+  adminProducts = await DB.products();
+  renderProductsTable(adminProducts);
+}
+
+function renderProductsTable(prods) {
+  document.getElementById('productsTableBody').innerHTML = prods.map(p => `<tr>
+    <td><div style="width:44px;height:44px;background:var(--s2);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:22px;overflow:hidden">
+      ${p.images?.length ? `<img src="${p.images[0]}" style="width:100%;height:100%;object-fit:cover">` : EMOJIS[p.category]||'👕'}
+    </div></td>
+    <td><div style="font-weight:600;font-size:14px">${p.name}</div></td>
+    <td><span class="badge" style="background:var(--s2);color:var(--m2)">${CAT[p.category]||p.category}</span></td>
+    <td style="font-family:var(--fd);font-size:18px;color:var(--red)">${fmt(p.price)}₮</td>
+    <td>${p.stock}</td>
+    <td style="display:flex;gap:6px">
+      <button class="tbl-action danger" onclick="delProduct('${p.id}','${p.name}')">Устгах</button>
+    </td>
+  </tr>`).join('') || emptyRow(6);
+}
+
+function filterProducts(q) {
+  renderProductsTable(adminProducts.filter(p=>p.name.toLowerCase().includes(q.toLowerCase())));
+}
+
+async function addProduct() {
+  const name = document.getElementById('apName').value.trim();
+  const price = parseFloat(document.getElementById('apPrice').value);
+  if (!name || !price) { showToast('Нэр болон үнэ оруулна уу'); return; }
+  const prod = {
+    name, price,
+    category: document.getElementById('apCat').value,
+    stock: parseInt(document.getElementById('apStock').value)||100,
+    image_url: document.getElementById('apImg').value.trim()||null,
+    images: document.getElementById('apImg').value.trim() ? [document.getElementById('apImg').value.trim()] : [],
+    description: document.getElementById('apDesc').value.trim()||null,
+    sizes: document.getElementById('apSizes').value.split(',').map(s=>s.trim()),
+    colors: document.getElementById('apColors').value.split(',').map(s=>s.trim()),
+  };
+  try {
+    await DB.addProduct(prod);
+    showToast(`"${name}" нэмэгдлээ!`, 'ok');
+    ['apName','apPrice','apImg','apDesc'].forEach(id=>document.getElementById(id).value='');
+  } catch(e) { showToast('Алдаа: '+e.message); }
+}
+
+async function delProduct(id, name) {
+  if (!confirm(`"${name}" устгах уу?`)) return;
+  await DB.deleteProduct(id);
+  showToast(`"${name}" устгагдлаа`, 'ok');
+  loadProductsTable();
+}
+
+// ── CONFIG ──
+async function saveConfig() {
+  const url = document.getElementById('cfUrl').value.trim();
+  const key = document.getElementById('cfKey').value.trim();
+  const st = document.getElementById('cfStatus');
+  if (!url||!key) { showToast('URL болон Key оруулна уу'); return; }
+  const ok = initSupabase(url, key);
+  if (ok) { st.textContent='✅ Холбогдлоо'; st.style.color='#22c55e'; showToast('Supabase холбогдлоо!','ok'); loadDashboard(); }
+  else { st.textContent='❌ Алдаа'; st.style.color='#ef4444'; }
+}
+
+function emptyRow(cols) { return `<tr><td colspan="${cols}" style="text-align:center;padding:40px;color:var(--m)">Өгөгдөл байхгүй</td></tr>`; }
+document.addEventListener('keydown', e=>{ if(e.key==='Enter'&&document.getElementById('loginPage').style.display!=='none') adminLogin(); });
+</script>
+</body>
+</html>

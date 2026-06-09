@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOLDWEAR — Нэвтрэх / Бүртгүүлэх</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style id="shared-css"></style>
+<style>
+.auth-wrap{min-height:calc(100vh - 62px);display:flex;align-items:center;justify-content:center;padding:40px 20px;position:relative;overflow:hidden;}
+.auth-wrap::before{content:'';position:absolute;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(230,57,70,.07) 0%,transparent 70%);top:-200px;left:-200px;pointer-events:none;}
+.auth-wrap::after{content:'';position:absolute;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(230,57,70,.05) 0%,transparent 70%);bottom:-100px;right:-100px;pointer-events:none;}
+.auth-card{width:100%;max-width:500px;background:var(--s1);border:1px solid var(--b1);border-radius:12px;overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,.6);position:relative;}
+.auth-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--red),#ff6b6b,var(--red));background-size:200%;animation:shimmer 3s linear infinite;}
+@keyframes shimmer{to{background-position:200% 0;}}
+.mode-sw{display:flex;gap:0;background:var(--s2);border:1px solid var(--b2);border-radius:5px;padding:3px;margin-bottom:24px;}
+.mode-btn{flex:1;padding:9px;background:none;border:none;color:var(--m2);font-size:12px;font-weight:700;letter-spacing:.5px;cursor:pointer;border-radius:3px;transition:all .2s;text-transform:uppercase;}
+.mode-btn.active{background:var(--red);color:#fff;}
+.sec-sep{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--m);display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+.sec-sep::after{content:'';flex:1;height:1px;background:var(--b2);}
+.pw-wrap{position:relative;}
+.pw-eye{position:absolute;right:11px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--m);font-size:15px;cursor:pointer;}
+.phone-row{display:flex;gap:0;}
+.phone-pre{background:var(--s3);border:1px solid var(--b2);border-right:none;color:var(--m2);padding:11px 12px;border-radius:5px 0 0 5px;font-size:13px;font-weight:600;white-space:nowrap;display:flex;align-items:center;}
+.phone-row .f-input{border-radius:0 5px 5px 0;}
+.pw-bar{height:3px;background:var(--b2);border-radius:2px;overflow:hidden;margin-top:6px;}
+.pw-bar-fill{height:100%;border-radius:2px;transition:all .3s;width:0;}
+.pw-str-lbl{font-size:10px;color:var(--m);margin-top:3px;}
+.social-btn{width:100%;padding:11px;background:var(--s2);border:1px solid var(--b2);color:var(--t);border-radius:5px;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;transition:all .2s;margin-bottom:8px;}
+.social-btn:hover{border-color:var(--b3);background:var(--s3);}
+.chk-row{display:flex;align-items:flex-start;gap:9px;margin-bottom:12px;cursor:pointer;}
+.chk-row input{width:15px;height:15px;margin-top:2px;accent-color:var(--red);cursor:pointer;flex-shrink:0;}
+.chk-lbl{font-size:12px;color:var(--m2);line-height:1.5;}
+.chk-lbl a{color:var(--red);}
+.alert-box{padding:11px 14px;border-radius:5px;font-size:13px;border:1px solid;display:flex;align-items:flex-start;gap:8px;margin-bottom:14px;}
+.alert-err{background:rgba(230,57,70,.08);border-color:rgba(230,57,70,.3);color:#ff8a8a;}
+.alert-ok{background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.3);color:#4ade80;}
+.forgot-lnk{text-align:right;margin-top:-10px;margin-bottom:12px;}
+.forgot-lnk a{font-size:11px;color:var(--m2);}
+.forgot-lnk a:hover{color:var(--red);}
+.success-box{padding:48px 36px;text-align:center;}
+.success-ico{font-size:64px;margin-bottom:16px;animation:pop .4s ease;}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.success-title{font-family:var(--fd);font-size:38px;letter-spacing:2px;margin-bottom:8px;}
+.success-sub{font-size:13px;color:var(--m2);max-width:300px;margin:0 auto 24px;line-height:1.7;}
+</style>
+</head>
+<body>
+<script>document.getElementById('shared-css').textContent = SHARED_CSS;</script>
+
+<nav class="bw-nav">
+  <div class="bw-nav-logo" onclick="goTo('index.html')">BOLD<span>WEAR</span></div>
+  <div class="bw-nav-links">
+    <a onclick="goTo('index.html')">Нүүр</a>
+    <a onclick="goTo('index.html')">Дэлгүүр</a>
+    <a onclick="goTo('builder.html')">3D Builder</a>
+  </div>
+  <div class="bw-nav-actions">
+    <button class="bw-nav-icon" onclick="goTo('index.html')">← Буцах</button>
+  </div>
+</nav>
+
+<div class="auth-wrap">
+  <div class="auth-card" id="authCard">
+
+    <!-- MODE SWITCH -->
+    <div style="padding:28px 32px 0">
+      <div class="mode-sw">
+        <button class="mode-btn active" id="loginModeBtn" onclick="switchMode('login')">Нэвтрэх</button>
+        <button class="mode-btn" id="regModeBtn" onclick="switchMode('register')">Бүртгүүлэх</button>
+      </div>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="loginForm" style="padding:0 32px 28px">
+      <div style="font-family:var(--fd);font-size:34px;letter-spacing:2px;margin-bottom:4px">НЭВТРЭХ</div>
+      <div style="font-size:13px;color:var(--m2);margin-bottom:20px">Захиалгаа харах, хянах боломжтой</div>
+      <div class="alert-box alert-err" id="loginAlert" style="display:none">
+        <span>⚠️</span><span id="loginAlertMsg"></span>
+      </div>
+      <div class="f-group">
+        <label class="f-label">И-мэйл <span class="req">*</span></label>
+        <input class="f-input" type="email" id="loginEmail" placeholder="email@example.com" autocomplete="email">
+      </div>
+      <div class="f-group">
+        <label class="f-label">Нууц үг <span class="req">*</span></label>
+        <div class="pw-wrap">
+          <input class="f-input" type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password">
+          <button class="pw-eye" onclick="togglePw('loginPass',this)" type="button">👁</button>
+        </div>
+      </div>
+      <div class="forgot-lnk"><a onclick="forgotPass()">Нууц үг мартсан?</a></div>
+      <div style="margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;color:var(--m);font-size:11px;">
+          <div style="flex:1;height:1px;background:var(--b2)"></div>эсвэл<div style="flex:1;height:1px;background:var(--b2)"></div>
+        </div>
+        <button class="social-btn" onclick="googleAuth()">
+          <svg width="16" height="16" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z"/><path fill="#FBBC05" d="M3.964 10.71c-.18-.54-.282-1.117-.282-1.71s.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z"/></svg>
+          Google-ээр нэвтрэх
+        </button>
+      </div>
+      <button class="btn btn-red" style="width:100%;padding:14px" id="loginBtn" onclick="doLogin()">НЭВТРЭХ</button>
+      <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--m2)">
+        Бүртгэл байхгүй юу? <a onclick="switchMode('register')" style="color:var(--red)">Бүртгүүлэх →</a>
+      </div>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="regForm" style="display:none;padding:0 32px 28px">
+      <div style="font-family:var(--fd);font-size:34px;letter-spacing:2px;margin-bottom:4px">БҮРТГҮҮЛЭХ</div>
+      <div style="font-size:13px;color:var(--m2);margin-bottom:20px">Мэдээллээ үнэн зөвөөр бөглөнө үү</div>
+      <div class="alert-box alert-err" id="regAlert" style="display:none">
+        <span>⚠️</span><span id="regAlertMsg"></span>
+      </div>
+      <!-- Нэр -->
+      <div class="sec-sep">Нэрийн мэдээлэл</div>
+      <div class="f-row">
+        <div class="f-group">
+          <label class="f-label">Овог <span class="req">*</span></label>
+          <input class="f-input" type="text" id="rLast" placeholder="Батболд">
+          <span class="f-err" id="e-rLast">Овог оруулна уу</span>
+        </div>
+        <div class="f-group">
+          <label class="f-label">Нэр <span class="req">*</span></label>
+          <input class="f-input" type="text" id="rFirst" placeholder="Энхбаяр">
+          <span class="f-err" id="e-rFirst">Нэр оруулна уу</span>
+        </div>
+      </div>
+      <div class="f-group">
+        <label class="f-label">Төрсөн он сар өдөр <span class="req">*</span></label>
+        <input class="f-input" type="date" id="rBirth" max="">
+        <span class="f-err" id="e-rBirth">Он сар өдрийг оруулна уу</span>
+      </div>
+      <!-- Холбоо -->
+      <div class="sec-sep">Холбоо барих</div>
+      <div class="f-group">
+        <label class="f-label">Утас <span class="req">*</span></label>
+        <div class="phone-row">
+          <div class="phone-pre">🇲🇳 +976</div>
+          <input class="f-input" type="tel" id="rPhone" placeholder="9911-2233" maxlength="9" oninput="fmtPhone(this)">
+        </div>
+        <span class="f-err" id="e-rPhone">Утасны дугаар оруулна уу (8 оронтой)</span>
+      </div>
+      <div class="f-group">
+        <label class="f-label">И-мэйл <span class="req">*</span></label>
+        <input class="f-input" type="email" id="rEmail" placeholder="email@example.com">
+        <span class="f-err" id="e-rEmail">И-мэйл хаяг оруулна уу</span>
+      </div>
+      <!-- Хаяг -->
+      <div class="sec-sep">Хүргэлтийн хаяг</div>
+      <div class="f-group">
+        <label class="f-label">Хот / Аймаг <span class="req">*</span></label>
+        <select class="f-input" id="rCity">
+          <option value="">Сонгоно уу...</option>
+          <option>Улаанбаатар</option><option>Дархан</option><option>Эрдэнэт</option>
+          <option>Чойбалсан</option><option>Мөрөн</option><option>Ховд</option>
+          <option>Улиастай</option><option>Баянхонгор</option><option>Арвайхээр</option>
+          <option>Өлгий</option><option>Сайншанд</option><option>Бусад аймаг</option>
+        </select>
+        <span class="f-err" id="e-rCity">Хот/аймаг сонгоно уу</span>
+      </div>
+      <div class="f-group">
+        <label class="f-label">Дүүрэг, хороо, байр, тоот <span class="req">*</span></label>
+        <textarea class="f-input" id="rAddr" rows="2" placeholder="СБД, 10-р хороо, Номин урд, 4-р байр 202 тоот" style="resize:none"></textarea>
+        <span class="f-err" id="e-rAddr">Хаяг оруулна уу</span>
+      </div>
+      <!-- Нууц үг -->
+      <div class="sec-sep">Нууц үг</div>
+      <div class="f-group">
+        <label class="f-label">Нууц үг <span class="req">*</span></label>
+        <div class="pw-wrap">
+          <input class="f-input" type="password" id="rPass" placeholder="Хамгийн багадаа 8 тэмдэгт" oninput="pwStrength(this.value)">
+          <button class="pw-eye" onclick="togglePw('rPass',this)" type="button">👁</button>
+        </div>
+        <div class="pw-bar"><div class="pw-bar-fill" id="pwFill"></div></div>
+        <div class="pw-str-lbl" id="pwLbl"></div>
+        <span class="f-err" id="e-rPass">Нууц үг хамгийн багадаа 8 тэмдэгт</span>
+      </div>
+      <div class="f-group">
+        <label class="f-label">Нууц үг давтах <span class="req">*</span></label>
+        <div class="pw-wrap">
+          <input class="f-input" type="password" id="rPass2" placeholder="Нууц үгийг давтана уу">
+          <button class="pw-eye" onclick="togglePw('rPass2',this)" type="button">👁</button>
+        </div>
+        <span class="f-err" id="e-rPass2">Нууц үг таарахгүй байна</span>
+      </div>
+      <!-- Terms -->
+      <label class="chk-row">
+        <input type="checkbox" id="rTerms">
+        <span class="chk-lbl"><a>Үйлчилгээний нөхцөл</a> болон <a>Нууцлалын бодлого</a>-тай зөвшөөрч байна</span>
+      </label>
+      <span class="f-err" id="e-rTerms" style="margin-bottom:10px">Үйлчилгээний нөхцөлийг зөвшөөрнө үү</span>
+      <label class="chk-row">
+        <input type="checkbox" id="rNews">
+        <span class="chk-lbl">Урамшуулал, шинэ бараа мэдээллийг и-мэйлээр авах</span>
+      </label>
+      <button class="btn btn-red" style="width:100%;padding:14px;margin-top:16px" id="regBtn" onclick="doRegister()">БҮРТГҮҮЛЭХ</button>
+      <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--m2)">
+        Бүртгэлтэй юу? <a onclick="switchMode('login')" style="color:var(--red)">Нэвтрэх →</a>
+      </div>
+    </div>
+
+    <!-- SUCCESS -->
+    <div id="successBox" style="display:none" class="success-box">
+      <div class="success-ico" id="sIco">🎉</div>
+      <div class="success-title" id="sTitle">АМЖИЛТТАЙ</div>
+      <p class="success-sub" id="sSub">Та амжилттай нэвтэрлээ.</p>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button class="btn btn-red" onclick="goTo('index.html')" style="padding:13px">🛍 ДЭЛГҮҮР ҮЗЭХ</button>
+        <button class="btn btn-outline" onclick="goTo('profile.html')" style="padding:13px">👤 ПРОФАЙЛ</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+document.getElementById('shared-css').textContent = SHARED_CSS;
+document.getElementById('rBirth').max = new Date().toISOString().split('T')[0];
+
+// Auto-check login
+(async () => {
+  const u = await Auth.getUser();
+  if (u) showSuccess('✅', `ТАВТАЙ МОРИЛНО УУ`, u.email || 'Хэрэглэгч');
+})();
+
+function switchMode(m) {
+  document.getElementById('loginForm').style.display = m==='login'?'block':'none';
+  document.getElementById('regForm').style.display = m==='register'?'block':'none';
+  document.getElementById('successBox').style.display = 'none';
+  document.getElementById('loginModeBtn').classList.toggle('active', m==='login');
+  document.getElementById('regModeBtn').classList.toggle('active', m==='register');
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  const btn = document.getElementById('loginBtn');
+  hideAlert('login');
+  if (!email || !pass) { showAlert('login','И-мэйл болон нууц үгийг бөглөнө үү'); return; }
+  setLoad(btn, true, 'НЭВТРЭХ');
+  if (!sb) {
+    await delay(900);
+    if (email==='demo@boldwear.mn' && pass==='demo1234') {
+      const u = {email, user_metadata:{first_name:'Demo', last_name:'User'}};
+      Auth.demoLogin(u);
+      showSuccess('✅','ТАВТАЙ МОРИЛНО УУ','Demo хэрэглэгч нэвтэрлээ. Шилжиж байна...');
+      setTimeout(()=>goTo('index.html'),1500);
+    } else {
+      showAlert('login','И-мэйл/нууц үг буруу. Demo: demo@boldwear.mn / demo1234');
+    }
+    setLoad(btn, false, 'НЭВТРЭХ'); return;
+  }
+  try {
+    const {data,error} = await sb.auth.signInWithPassword({email, password:pass});
+    if (error) throw error;
+    showSuccess('✅','ТАВТАЙ МОРИЛНО УУ',data.user.email);
+    setTimeout(()=>goTo(getData('redirect')||'index.html'),1200);
+  } catch(e) {
+    const msgs = {'Invalid login credentials':'И-мэйл/нууц үг буруу','Email not confirmed':'И-мэйлээ баталгаажуулна уу'};
+    showAlert('login', msgs[e.message]||e.message);
+  }
+  setLoad(btn, false, 'НЭВТРЭХ');
+}
+
+async function doRegister() {
+  if (!validateReg()) return;
+  const btn = document.getElementById('regBtn');
+  setLoad(btn, true, 'БҮРТГҮҮЛЭХ');
+  const profile = {
+    last_name: document.getElementById('rLast').value.trim(),
+    first_name: document.getElementById('rFirst').value.trim(),
+    birthdate: document.getElementById('rBirth').value,
+    phone: document.getElementById('rPhone').value.replace(/\D/g,''),
+    email: document.getElementById('rEmail').value.trim(),
+    city: document.getElementById('rCity').value,
+    address: document.getElementById('rAddr').value.trim(),
+    newsletter: document.getElementById('rNews').checked,
+  };
+  const pass = document.getElementById('rPass').value;
+  if (!sb) {
+    await delay(1100);
+    Auth.demoLogin({email:profile.email, user_metadata:{first_name:profile.first_name,last_name:profile.last_name}});
+    showSuccess('🎉','БҮРТГЭЛ АМЖИЛТТАЙ',`${profile.last_name} ${profile.first_name} тавтай морилно уу!`);
+    setLoad(btn, false, 'БҮРТГҮҮЛЭХ'); return;
+  }
+  try {
+    const {data,error} = await sb.auth.signUp({email:profile.email, password:pass, options:{data:{first_name:profile.first_name,last_name:profile.last_name}}});
+    if (error) throw error;
+    if (data.user) {
+      await sb.from('profiles').insert([{id:data.user.id,...profile}]).catch(()=>{});
+    }
+    showSuccess('📧','БАТАЛГААЖУУЛАЛТ ИЛГЭЭГДЛЭЭ',`${profile.email} хаягт баталгаажуулах линк илгээгдлээ.`);
+  } catch(e) {
+    const msgs={'User already registered':'Энэ и-мэйл бүртгэлтэй байна'};
+    showAlert('reg', msgs[e.message]||e.message);
+  }
+  setLoad(btn, false, 'БҮРТГҮҮЛЭХ');
+}
+
+function validateReg() {
+  let ok = true;
+  const checks = [
+    ['rLast','e-rLast',v=>v.trim().length>0],
+    ['rFirst','e-rFirst',v=>v.trim().length>0],
+    ['rBirth','e-rBirth',v=>{ if(!v) return false; const age=(new Date()-new Date(v))/(365.25*86400000); return age>=16&&age<=120; }],
+    ['rPhone','e-rPhone',v=>v.replace(/\D/g,'').length===8],
+    ['rEmail','e-rEmail',v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)],
+    ['rCity','e-rCity',v=>v!==''],
+    ['rAddr','e-rAddr',v=>v.trim().length>=10],
+    ['rPass','e-rPass',v=>v.length>=8],
+  ];
+  document.querySelectorAll('.f-err').forEach(e=>{e.classList.remove('show');});
+  document.querySelectorAll('.f-input.err').forEach(e=>{e.classList.remove('err');});
+  checks.forEach(([fid,eid,fn])=>{
+    const el=document.getElementById(fid);
+    if(!fn(el.value)){el.classList.add('err');document.getElementById(eid).classList.add('show');ok=false;}
+  });
+  const p1=document.getElementById('rPass').value, p2=document.getElementById('rPass2').value;
+  if(p2!==p1||!p2){document.getElementById('rPass2').classList.add('err');document.getElementById('e-rPass2').classList.add('show');ok=false;}
+  if(!document.getElementById('rTerms').checked){document.getElementById('e-rTerms').classList.add('show');ok=false;}
+  if(!ok){const fe=document.querySelector('.f-input.err');if(fe)fe.scrollIntoView({behavior:'smooth',block:'center'});}
+  return ok;
+}
+
+async function googleAuth() {
+  if(!sb){showToast('Demo горимд Google нэвтрэх боломжгүй');return;}
+  await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.href}});
+}
+
+async function forgotPass() {
+  const email=document.getElementById('loginEmail').value.trim();
+  if(!email){showAlert('login','Эхлээд и-мэйлээ оруулна уу');document.getElementById('loginEmail').focus();return;}
+  if(!sb){showToast('Demo горимд боломжгүй');return;}
+  try{
+    await sb.auth.resetPasswordForEmail(email);
+    showAlert('login',`✅ ${email} хаягт нууц үг солих линк илгээгдлээ`,'ok');
+  }catch(e){showAlert('login',e.message);}
+}
+
+function showSuccess(ico,title,sub) {
+  document.getElementById('loginForm').style.display='none';
+  document.getElementById('regForm').style.display='none';
+  document.getElementById('successBox').style.display='block';
+  document.getElementById('sIco').textContent=ico;
+  document.getElementById('sTitle').textContent=title;
+  document.getElementById('sSub').textContent=sub;
+}
+function showAlert(form,msg,type='err'){
+  const id=form==='login'?'loginAlert':'regAlert';
+  const mid=form==='login'?'loginAlertMsg':'regAlertMsg';
+  const el=document.getElementById(id);
+  el.className=`alert-box alert-${type}`;el.style.display='flex';
+  el.querySelector('span:first-child').textContent=type==='ok'?'✅':'⚠️';
+  document.getElementById(mid).textContent=msg;
+}
+function hideAlert(form){const id=form==='login'?'loginAlert':'regAlert';document.getElementById(id).style.display='none';}
+function togglePw(id,btn){const i=document.getElementById(id);i.type=i.type==='password'?'text':'password';btn.textContent=i.type==='password'?'👁':'🙈';}
+function fmtPhone(inp){let v=inp.value.replace(/\D/g,'').slice(0,8);if(v.length>4)v=v.slice(0,4)+'-'+v.slice(4);inp.value=v;}
+function pwStrength(pw){
+  let s=0; if(pw.length>=8)s++; if(pw.length>=12)s++; if(/[A-Z]/.test(pw))s++; if(/[0-9]/.test(pw))s++; if(/[^A-Za-z0-9]/.test(pw))s++;
+  const lvls=[{p:'0%',c:'transparent',l:''},{p:'20%',c:'#ef4444',l:'Маш сул'},{p:'40%',c:'#f97316',l:'Сул'},{p:'60%',c:'#eab308',l:'Дунд'},{p:'80%',c:'#22c55e',l:'Хүчтэй'},{p:'100%',c:'#16a34a',l:'Маш хүчтэй ✓'}];
+  const lv=lvls[Math.min(s,5)];
+  document.getElementById('pwFill').style.cssText=`width:${lv.p};background:${lv.c}`;
+  document.getElementById('pwLbl').textContent=lv.l; document.getElementById('pwLbl').style.color=lv.c;
+}
+function setLoad(btn,loading,label){btn.disabled=loading;btn.innerHTML=loading?'<div class="spinner"></div> Түр хүлээнэ үү...':label;}
+function delay(ms){return new Promise(r=>setTimeout(r,ms));}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('loginForm').style.display!=='none')doLogin();});
+</script>
+</body>
+</html>
